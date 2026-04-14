@@ -1,0 +1,10 @@
+name: "combat_system"
+namespace: "entt_ecs/combat"
+templates:
+  - name: "projectile_gen"
+    file: "projectile.jinja2"
+    description: "子彈與投射物生成器，包含速度與生命週期管理。"
+    required_fields:
+      - entity_id (發射者)
+      - damage (傷害數值)
+    example_usage: "生成一個雷射子彈，造成 50 點傷害。"

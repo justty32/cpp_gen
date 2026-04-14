@@ -1,6 +1,7 @@
 import subprocess
 import os
 import glob
+import sys
 from .config_loader import Config
 
 class CogRunner:
@@ -36,10 +37,11 @@ class CogRunner:
 
     def _run_cog_on_file(self, filepath):
         try:
+            # 使用 python -m cogapp 確保在各個環境都能被呼叫
             # -r 參數代表 "replace" (原地取代)
             # -z 參數代表移除不必要的 EOF 字元
             result = subprocess.run(
-                ["cog", "-r", "-z", filepath], 
+                [sys.executable, "-m", "cogapp", "-r", "-z", filepath], 
                 capture_output=True, 
                 text=True
             )

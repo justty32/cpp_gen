@@ -1,0 +1,27 @@
+{
+  "system_name": "SpaceBattleSystem",
+  "purpose": "管理星際飛船的戰鬥邏輯。如果生命值低於 20%，觸發緊急防禦模式。",
+  "components": [
+    {
+      "name": "Transform",
+      "fields": [
+        {"type": "float", "name": "x"},
+        {"type": "float", "name": "y"},
+        {"type": "float", "name": "angle"}
+      ]
+    },
+    {
+      "name": "Health",
+      "fields": [
+        {"type": "int", "name": "current"},
+        {"type": "int", "name": "max"}
+      ]
+    }
+  ],
+  "requirements": [
+    "必須包含一個處理碰撞後的生命值扣減邏輯",
+    "自動偵測死亡並標記實體為待刪除",
+    "使用 EnTT 的 view 遍歷這兩個組件",
+    "自動為受損的飛船 (生命值低於 50%) 標記發煙狀態組件"
+  ]
+}

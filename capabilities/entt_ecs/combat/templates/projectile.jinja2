@@ -1,0 +1,14 @@
+#pragma once
+#include <entt/entt.hpp>
+
+/**
+ * @brief Projectile Component
+ * Automatically generated combat logic for bullet management.
+ */
+struct Projectile {
+    entt::entity owner;
+    float damage;
+    float lifetime = 5.0f; // Seconds before self-destruct
+    
+    Projectile(entt::entity o, float d) : owner(o), damage(d) {}
+};
