@@ -1,0 +1,6 @@
+pyyaml
+jinja2
+litellm
+watchdog
+python-dotenv
+cogapp

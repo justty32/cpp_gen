@@ -1,0 +1,24 @@
+#pragma once
+#include <vector>
+#include <string>
+
+/**
+ * @brief {{ system_name }} Singleton System
+ */
+class {{ system_name }} {
+public:
+    static {{ system_name }}& GetInstance() {
+        static {{ system_name }} instance;
+        return instance;
+    }
+
+    void Update(float dt) {
+        // Logic for {{ system_name }}
+    }
+
+private:
+    {{ system_name }}() = default;
+    ~{{ system_name }}() = default;
+    {{ system_name }}(const {{ system_name }}&) = delete;
+    {{ system_name }}& operator=(const {{ system_name }}&) = delete;
+};

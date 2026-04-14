@@ -1,41 +1,22 @@
 # GEMINI 專案上下文：C++ 程式碼生成器 (Config-Driven)
 
-## 專案概述
-本專案是一個具備 LLM 智慧與監控功能的 **C++ 程式碼生成器**。其核心設計原則是 **「一切皆可配置」**，透過外部設定檔與環境變數實現高度靈活性。
+## 專案狀態
+本專案已完成核心架構的建立，目前具備完整的「監控 -> 分析 -> 生成 -> 提交」自動化流水線。
 
-## 架構組件
+## 核心設計原則 (AI-Friendly & Human-Friendly)
+1.  **模板說明書 (Manifest Driver)**: 人類在 `templates/manifest.yaml` 中用自然語言描述模板用途，AI 則根據此描述自動選擇正確的工具。這使得系統對於 AI 和人類來說都是自解釋的。
+2.  **Git 序列化 (Git Serialization)**: 每次變動都自動產生 Git commit。這不僅是備份，也是給 AI 系統的一個「確認點」，方便 AI 追蹤自己的修改歷史。
+3.  **高度抽象 (Config Abstraction)**: 所有行為 (模型選擇、監控路徑、模板存放) 都放在 `config.yaml`，確保代碼邏輯與配置解耦。
 
-### 1. 設定管理 (Configuration)
-- **`config.yaml`**: 儲存所有非敏感的邏輯設定，包括監控路徑、LLM 參數、Agent 規則等。
-- **`.env`**: 儲存 API Keys (如 `GEMINI_API_KEY`) 等敏感資訊。
-- **Prompts**: AI Agent 的提示詞存放於獨立檔案中，便於微調。
+## 技術棧詳解
+- **監控系統 (Watchdog)**: 支援熱重載，能偵測 `config.yaml` 的變動並自動更新內部狀態。
+- **AI 整合 (LiteLLM)**: 使用 Jinja2 渲染動態 Prompt，將現有模板列表自動注入 AI 的上下文。
+- **生成引擎 (Jinja2)**: 支援結構化代碼生成，輸出穩定的 C++ boilerplate。
+- **回退機制 (GitManager)**: 整合 Git 指令，支援自動提交與生成後的版本管理。
 
-### 2. 監控與觸發 (Monitor)
-- 利用 `watchdog` 監聽檔案變動。
-- 變動事件會根據 `config.yaml` 的規則映射到特定的 AI Agent。
-
-### 3. AI Agent (LiteLLM)
-- 統一透過 `litellm` 調用 LLM。
-- Agent 負責理解變動意圖，並決定生成的程式碼內容。
-
-### 4. 生成引擎 (Generator)
-- **cog**: 用於在現有 C++ 檔案中進行原地更新。
-- **Jinja2**: 用於根據結構化數據生成全新的類別或標頭檔。
-
-## 開發規範
-- **分離原則**: 
-    - 不要將 API Key 硬編碼。
-    - 不要將具體的 Prompt 內容寫在 Python 代碼中。
-    - 所有的路徑變數應優先從 `config.yaml` 讀取。
-- **安全性**: `.env` 檔案必須被 Git 忽略。
-
-## 預計資料夾結構
-```text
-cpp_gen/
-├── config.yaml          # 全域設定
-├── .env                 # 敏感資訊 (不進 Git)
-├── prompts/             # AI 提示詞
-├── templates/           # Jinja2 模板
-├── scripts/             # Python 核心邏輯
-└── definitions/         # 使用者定義的資料 (監控目標)
-```
+## 開發者指南 (AI & Human)
+- **新增模板**: 
+  1. 在 `templates/` 目錄下建立 `.jinja2` 檔案。
+  2. 在 `templates/manifest.yaml` 中加入模板名稱、描述及必要欄位。
+- **調整 AI 行為**: 直接修改 `prompts/ecs_component.txt`，不需要改動 Python 原始碼。
+- **日誌追蹤**: 所有事件皆有結構化前綴 (如 `[AI_TASK]`, `[SUCCESS]`)，方便監控與除錯。

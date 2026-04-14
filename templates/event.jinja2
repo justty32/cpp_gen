@@ -1,0 +1,15 @@
+#pragma once
+#include <cstdint>
+#include <string>
+
+/**
+ * @brief {{ event_name }} Event Structure
+ */
+struct {{ event_name }} {
+    {% for field in fields -%}
+    {{ field.type }} {{ field.name }};
+    {% endfor %}
+    
+    // Default constructor for easy usage
+    {{ event_name }}() = default;
+};

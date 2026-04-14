@@ -26,7 +26,10 @@ agents:
 # 生成引擎設定
 generation:
   engine: "hybrid" # cog, jinja2, hybrid
-  auto_format: false
+  auto_format: true
+  clang_format_path: "clang-format" # 若在 PATH 中可直接寫名稱
+  generate_tests: true # 是否順便生成 Google Test 範本
+  tests_output_path: "./src/tests"
 
 # Git 回退與保存機制
 git:

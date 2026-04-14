@@ -62,14 +62,28 @@ class CodeGenerator:
 
     def write_to_file(self, content, output_dir, filename):
         """
-        將生成的內容寫入檔案。
+        將生成的內容寫入檔案，並嘗試執行 clang-format 排版。
         """
+        import subprocess
         if not os.path.exists(output_dir):
             os.makedirs(output_dir)
             
         full_path = os.path.join(output_dir, filename)
         with open(full_path, 'w', encoding='utf-8') as f:
             f.write(content)
+            
+        # 嘗試自動排版 (clang-format)
+        if self.config.generation.get('auto_format', False):
+            clang_path = self.config.generation.get('clang_format_path', 'clang-format')
+            try:
+                # -i 參數表示 in-place 直接修改檔案
+                subprocess.run([clang_path, "-i", full_path], check=True, capture_output=True)
+                print(f"[FORMAT] Successfully formatted {full_path} with clang-format")
+            except FileNotFoundError:
+                print(f"[FORMAT] Warning: '{clang_path}' not found. Skipping auto-format. Please ensure clang-format is installed and in your PATH.")
+            except subprocess.CalledProcessError as e:
+                print(f"[FORMAT] Error formatting {full_path}: {e.stderr.decode()}")
+                
         print(f"Successfully generated: {full_path}")
         return full_path
 

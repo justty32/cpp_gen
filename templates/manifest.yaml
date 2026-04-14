@@ -13,3 +13,19 @@ templates:
     required_fields:
       - system_name (系統名稱)
     example_usage: "生成一個名為 AudioSystem 的單例系統。"
+
+  - name: "ecs_system"
+    file: "ecs_system.jinja2"
+    description: "標準的 ECS 系統，用於遍歷組件並執行邏輯。"
+    required_fields:
+      - system_name (系統名稱)
+      - target_components (此系統關注的組件列表)
+    example_usage: "生成一個 MoveSystem，關注 Position 和 Velocity 組件。"
+
+  - name: "event_struct"
+    file: "event.jinja2"
+    description: "簡單的事件結構，用於系統間的通訊。"
+    required_fields:
+      - event_name (事件名稱)
+      - fields (事件攜帶的資料欄位)
+    example_usage: "生成一個 CollisionEvent，包含 entity_a 和 entity_b 的 ID。"

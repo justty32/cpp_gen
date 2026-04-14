@@ -1,0 +1,20 @@
+#pragma once
+#include <vector>
+
+/**
+ * @brief {{ system_name }} ECS System
+ * Processes: {% for comp in target_components %}{{ comp }}{{ ", " if not loop.last }}{% endfor %}
+ */
+class {{ system_name }} {
+public:
+    {{ system_name }}() = default;
+    virtual ~{{ system_name }}() = default;
+
+    void Update(float dt) {
+        // Implementation for {{ system_name }}
+        // Targeting: {% for comp in target_components %}{{ comp }}{{ ", " if not loop.last }}{% endfor %}
+    }
+
+protected:
+    // Required system data and logic
+};
