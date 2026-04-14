@@ -4,29 +4,37 @@ import re
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from .config_loader import Config
 
+from .capability_manager import CapabilityManager
+from jinja2 import Environment, FileSystemLoader, select_autoescape, BaseLoader, TemplateNotFound
+
+class CapabilityLoader(BaseLoader):
+    """
+    自定義的 Jinja2 Loader，支援從 CapabilityManager 的多個路徑讀取模板。
+    """
+    def __init__(self, cap_manager: CapabilityManager):
+        self.cap_manager = cap_manager
+
+    def get_source(self, environment, template):
+        # 這裡的 template 是模板名稱，例如 simple_component
+        path = self.cap_manager.find_template(template)
+        if not path or not os.path.exists(path):
+            raise TemplateNotFound(template)
+        
+        mtime = os.path.getmtime(path)
+        with open(path, 'r', encoding='utf-8') as f:
+            source = f.read()
+        return source, path, lambda: mtime == os.path.getmtime(path)
+
 class CodeGenerator:
     def __init__(self, global_config: Config):
         self.config = global_config
-        self.template_dir = self.config.data.get('agents', [{}])[0].get('templates_dir', './templates')
+        self.cap_manager = CapabilityManager(self.config.data)
         
-        # 初始化 Jinja2 環境
+        # 初始化 Jinja2 環境，使用自定義的 CapabilityLoader
         self.env = Environment(
-            loader=FileSystemLoader(self.template_dir),
+            loader=CapabilityLoader(self.cap_manager),
             autoescape=select_autoescape()
         )
-        
-        # 載入模板清單以進行名稱映射
-        self.manifest = self._load_manifest()
-
-    def _load_manifest(self):
-        import yaml
-        manifest_path = os.path.join(self.template_dir, "manifest.yaml")
-        if os.path.exists(manifest_path):
-            with open(manifest_path, 'r', encoding='utf-8') as f:
-                data = yaml.safe_load(f)
-                # 建立名稱到檔案路徑的映射
-                return {t['name']: t['file'] for t in data.get('templates', [])}
-        return {}
 
     def parse_llm_json(self, llm_output):
         """
@@ -49,11 +57,8 @@ class CodeGenerator:
         """
         執行渲染邏輯。
         """
-        template_file = self.manifest.get(template_name)
-        if not template_file:
-            raise ValueError(f"Template '{template_name}' not found in manifest.")
-
-        template = self.env.get_template(template_file)
+        # 這裡直接使用 template_name，因為我們的 CapabilityLoader 會根據名稱去尋找
+        template = self.env.get_template(template_name)
         
         # 加入一些預設變數
         params['generator_name'] = "Gemini-CPP-Gen"

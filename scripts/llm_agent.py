@@ -1,39 +1,17 @@
 import os
-import yaml
-from jinja2 import Template
 from litellm import completion
 from .config_loader import Config
+from .capability_manager import CapabilityManager
 
 class CodeGenAgent:
-    def __init__(self, agent_config, global_config: Config):
-        self.agent_config = agent_config
+    def __init__(self, global_config: Config):
         self.global_config = global_config
         self.model = self.global_config.llm.get('model', 'gemini/gemini-1.5-pro-latest')
-        self.temperature = self.global_config.llm.get('temperature', 0.2)
+        self.temperature = self.global_config.llm.get('temperature', 0.1)
         
-        # 載入模板清單
-        self.template_manifest = self._load_template_manifest()
-        
-        # 載入並渲染 System Prompt
-        self.system_prompt = self._render_system_prompt(self.agent_config.get('prompt_file'))
-
-    def _load_template_manifest(self):
-        manifest_path = "templates/manifest.yaml"
-        if os.path.exists(manifest_path):
-            with open(manifest_path, 'r', encoding='utf-8') as f:
-                return yaml.safe_load(f).get('templates', [])
-        return []
-
-    def _render_system_prompt(self, prompt_path):
-        if not prompt_path or not os.path.exists(prompt_path):
-            return "You are an expert C++ developer."
-            
-        with open(prompt_path, 'r', encoding='utf-8') as f:
-            template_str = f.read()
-            
-        # 使用 Jinja2 將模板清單注入 Prompt
-        jinja_template = Template(template_str)
-        return jinja_template.render(templates=self.template_manifest)
+        # 使用能力管理器整合所有掛載的提示詞
+        self.cap_manager = CapabilityManager(self.global_config.data)
+        self.system_prompt = self.cap_manager.get_aggregated_system_prompt()
 
     def generate_code(self, changed_file_path, file_content):
         """

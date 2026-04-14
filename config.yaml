@@ -2,37 +2,37 @@
 watch:
   target_dirs: 
     - "./definitions"
-    - "./src/components"
+    - "./src/collaboration"
   extensions: 
     - ".json"
     - ".yaml"
     - ".hpp"
+    - ".cpp"
   debounce_seconds: 1.5
 
 # LLM 設定 (LiteLLM)
 llm:
   model: "gemini/gemini-1.5-pro-latest"
-  temperature: 0.2
+  temperature: 0.1
   max_tokens: 4000
 
-# Agent 規則映射
-agents:
-  - name: "ecs_component_gen"
-    watch_path: "./definitions"
-    prompt_file: "./prompts/ecs_component.txt"
-    template_file: "./templates/component.jinja2"
-    output_path: "./src/generated"
+# 掛載能力包
+mounted_capabilities:
+  - name: "entt_ecs"
+    path: "./capabilities/entt_ecs"
+    active: true
 
-# 生成引擎設定
+# 生成策略與路徑
+paths:
+  sandbox: "./src/generated"      # AI 原生輸出 (沙盒)
+  manual: "./src/manual"          # 用戶手動挑選與修改區
+  collaboration: "./src/collaboration" # AI 與用戶協作區 (使用 cog)
+  state_file: "./.gen_state.json" # 增量生成狀態紀錄
+
 generation:
-  engine: "hybrid" # cog, jinja2, hybrid
+  incremental: true               # 開啟增量生成
   auto_format: true
-  clang_format_path: "clang-format" # 若在 PATH 中可直接寫名稱
-  generate_tests: true # 是否順便生成 Google Test 範本
-  tests_output_path: "./src/tests"
 
-# Git 回退與保存機制
 git:
-  auto_commit: true      # 生成後是否自動提交 commit
-  commit_prefix: "[AI-GEN]" # commit 訊息的前綴
-  remind_user: true      # 是否在完成後提醒用戶
+  auto_commit: true
+  commit_prefix: "[AI-GEN]"

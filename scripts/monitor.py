@@ -8,8 +8,9 @@ from .config_loader import Config
 from .llm_agent import CodeGenAgent
 from .generator import CodeGenerator
 from .git_utils import GitManager
+from .state_manager import StateManager
 
-# 設定基礎日誌，這對 AI 追蹤非常重要
+# 設定基礎日誌
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s [%(levelname)s] %(message)s',
@@ -26,25 +27,25 @@ class ChangeHandler(FileSystemEventHandler):
     def on_modified(self, event):
         self._handle_event(event, "MODIFIED")
 
-    def on_created(self, event):
-        self._handle_event(event, "CREATED")
+    def on_deleted(self, event):
+        if event.is_directory:
+            return
+        logger.info(f"[DELETED] Definition removed: {event.src_path}")
+        self.m.handle_deletion(event.src_path)
 
     def _handle_event(self, event, event_type):
         if event.is_directory:
             return
         
-        # 檢查是否為設定檔變動，如果是則重載
         if os.path.abspath(event.src_path) == os.path.abspath("config.yaml"):
             logger.info(f"[CONFIG] Detected change in config.yaml. Reloading...")
             self.m.reload_config()
             return
 
-        # 檢查副檔名
         ext = os.path.splitext(event.src_path)[1]
         if ext not in self.m.config.watch.get('extensions', []):
             return
 
-        # Debounce: 避免短時間內重複觸發
         now = time.time()
         if event.src_path in self.last_triggered:
             if now - self.last_triggered[event.src_path] < self.debounce:
@@ -58,33 +59,80 @@ class MonitorSystem:
     def __init__(self):
         self.config = Config()
         self.git = GitManager()
+        self.state = StateManager(self.config.data.get('paths', {}).get('state_file', '.gen_state.json'))
         self.reload_config()
         self.observer = None
 
     def reload_config(self):
         """重新載入所有組件的設定"""
         try:
-            self.config = Config() # 重新讀取 yaml
-            # 更新 Agent 與 Generator
-            self.agent = CodeGenAgent(self.config.agents[0], self.config)
+            self.config = Config()
+            self.agent = CodeGenAgent(self.config)
             self.generator = CodeGenerator(self.config)
+            self.state = StateManager(self.config.data.get('paths', {}).get('state_file', '.gen_state.json'))
             logger.info("[STATUS] Configuration reloaded successfully.")
         except Exception as e:
             logger.error(f"[ERROR] Failed to reload config: {e}")
 
+    def handle_deletion(self, file_path):
+        """處理定義檔被刪除的情況：同步刪除生成的代碼"""
+        try:
+            base_name = os.path.splitext(os.path.basename(file_path))[0]
+            output_dir = self.config.data.get('paths', {}).get('sandbox', './src/generated')
+            
+            target_file = os.path.join(output_dir, f"{base_name}.hpp")
+            
+            if os.path.exists(target_file):
+                logger.info(f"[SYNC] Removing generated code for deleted definition: {target_file}")
+                os.remove(target_file)
+                
+                git_config = self.config.data.get('git', {})
+                if git_config.get('auto_commit', True):
+                    msg = f"{git_config.get('commit_prefix', '[AI-GEN]')} Remove {base_name}.hpp as its definition was deleted"
+                    self.git._run_command(["git", "add", target_file])
+                    self.git._run_command(["git", "commit", "-m", msg])
+                    logger.info(f"[GIT] Deletion committed.")
+            
+            # 同時從狀態紀錄中移除
+            if file_path in self.state.data:
+                del self.state.data[file_path]
+                self.state.save_state()
+
+        except Exception as e:
+            logger.error(f"[ERROR] Failed to sync deletion: {e}")
+
     def process_change(self, file_path):
         """核心處理流程"""
         try:
-            # 1. 讀取輸入內容
+            # 判斷變動路徑
+            normalized_path = file_path.replace("\\", "/")
+            is_collab = "collaboration" in normalized_path
+            
+            if is_collab:
+                # 協作區：執行 cog 原地更新，保留用戶手寫部分
+                logger.info(f"[COLLAB] Detected change in collaboration zone: {file_path}. Running cog...")
+                from .cog_runner import CogRunner
+                runner = CogRunner(self.config)
+                runner._run_cog_on_file(file_path)
+                return
+
+            # 沙盒區 (definitions 變動)：執行增量生成
             with open(file_path, 'r', encoding='utf-8') as f:
                 content = f.read()
-            
-            logger.info(f"[AI_TASK] Sending {file_path} content to LLM...")
 
-            # 2. 呼叫 AI Agent
+            # 增量檢查
+            current_checksum = self.state.generate_checksum(content, self.agent.system_prompt)
+            if self.config.data.get('generation', {}).get('incremental', True):
+                if not self.state.is_changed(file_path, current_checksum):
+                    logger.info(f"[SKIP] No changes in definition or prompt for {file_path}. Skipping.")
+                    return
+
+            logger.info(f"[AI_TASK] Changes detected. Sending {file_path} to LLM...")
+
+            # 呼叫 AI Agent
             llm_output = self.agent.generate_code(file_path, content)
             
-            # 3. 解析與生成
+            # 解析與生成
             instructions = self.generator.parse_llm_json(llm_output)
             if not instructions:
                 logger.warning("[AI_FAIL] AI output did not contain valid JSON instructions.")
@@ -94,20 +142,22 @@ class MonitorSystem:
             params = instructions.get('params', {})
             class_name = params.get('class_name', 'GeneratedClass')
             
-            output_dir = self.config.agents[0].get('output_path', './src/generated')
+            output_dir = self.config.data.get('paths', {}).get('sandbox', './src/generated')
             filename = f"{class_name}.hpp"
             
-            # 4. 實際執行生成
             generated_code = self.generator.generate(template_name, params)
             full_path = self.generator.write_to_file(generated_code, output_dir, filename)
-            logger.info(f"[SUCCESS] Code generated: {full_path}")
+            
+            # 更新狀態雜湊
+            self.state.update_checksum(file_path, current_checksum)
+            logger.info(f"[SUCCESS] Code generated and state updated: {full_path}")
 
-            # 5. Git 自動提交
+            # Git 自動提交
             git_config = self.config.data.get('git', {})
             if git_config.get('auto_commit', True):
                 msg = f"{git_config.get('commit_prefix', '[AI-GEN]')} Update {filename} based on {os.path.basename(file_path)}"
                 if self.git.commit_changes(full_path, msg):
-                    logger.info(f"[GIT] Changes committed. Hash: {self.git.get_last_commit_hash()[:7]}")
+                    logger.info(f"[GIT] Changes committed.")
             
         except Exception as e:
             logger.error(f"[CRITICAL_ERROR] {str(e)}")
@@ -116,10 +166,8 @@ class MonitorSystem:
         self.observer = Observer()
         handler = ChangeHandler(self)
 
-        # 監控 config.yaml 本身
         self.observer.schedule(handler, ".", recursive=False)
 
-        # 監控目標資料夾
         for target_dir in self.config.watch.get('target_dirs', []):
             if os.path.exists(target_dir):
                 self.observer.schedule(handler, target_dir, recursive=False)
