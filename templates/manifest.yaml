@@ -16,11 +16,11 @@ templates:
 
   - name: "ecs_system"
     file: "ecs_system.jinja2"
-    description: "標準的 ECS 系統，用於遍歷組件並執行邏輯。"
+    description: "標準的 EnTT 系統，使用 registry.view 和 .each 遍歷組件。"
     required_fields:
       - system_name (系統名稱)
       - target_components (此系統關注的組件列表)
-    example_usage: "生成一個 MoveSystem，關注 Position 和 Velocity 組件。"
+    example_usage: "生成一個 MoveSystem，使用 EnTT 遍歷 Position 和 Velocity。"
 
   - name: "event_struct"
     file: "event.jinja2"
@@ -29,3 +29,27 @@ templates:
       - event_name (事件名稱)
       - fields (事件攜帶的資料欄位)
     example_usage: "生成一個 CollisionEvent，包含 entity_a 和 entity_b 的 ID。"
+
+  - name: "entt_world"
+    file: "world.jinja2"
+    description: "EnTT 世界/註冊表管理類別。這是遊戲的核心類別，持有 entt::registry 並提供更新介面。"
+    required_fields:
+      - class_name (通常命名為 World, RegistryManager 或 Application)
+    example_usage: "生成一個名為 GameWorld 的類別來管理所有的 EnTT 實體。"
+
+  - name: "main_example"
+    file: "main_example.jinja2"
+    description: "範例 main.cpp。整合 World 與各個 System，展示一個簡單的遊戲迴圈流程。"
+    required_fields:
+      - world_class (對應的 World 類別名稱)
+      - systems (所有要包含進迴圈的系統名稱列表)
+    example_usage: "生成一個入口程式，整合 GameWorld 和 MoveSystem 進行測試。"
+
+  - name: "gtest_example"
+    file: "gtest_example.jinja2"
+    description: "基於 Google Test 的單元測試範本。自動針對指定的組件或系統建立測試案例。"
+    required_fields:
+      - target_class (要測試的目標類別名稱)
+      - target_header (對應的標頭檔名稱)
+      - is_system (布林值，是否為系統測試)
+    example_usage: "生成一個測試 MoveSystem 的 GTest 案例。"

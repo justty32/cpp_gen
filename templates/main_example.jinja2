@@ -1,0 +1,51 @@
+#include <iostream>
+#include <chrono>
+#include <thread>
+#include "{{ world_class }}.hpp"
+// 假設 AI 會自動根據上下文包含需要的系統
+{% for system in systems -%}
+#include "{{ system }}.hpp"
+{% endfor %}
+
+/**
+ * @brief Example Main Entry
+ * Generated via {{ generator_name }}
+ */
+int main() {
+    std::cout << "Starting EnTT Game Loop..." << std::endl;
+
+    // 1. Initialize World (Registry Manager)
+    {{ world_class }} world;
+    auto& registry = world.GetRegistry();
+
+    // 2. Create some sample entities and components
+    for(int i = 0; i < 5; ++i) {
+        auto entity = world.CreateEntity();
+        std::cout << "Created entity: " << (uint32_t)entity << std::endl;
+        // AI can help fill in component attachment logic here
+    }
+
+    // 3. Simple Game Loop
+    float deltaTime = 0.016f; // 60 FPS approx
+    bool running = true;
+    int frames = 0;
+
+    {% for system in systems -%}
+    {{ system }} {{ system|lower }};
+    {% endfor %}
+
+    while (running && frames < 100) {
+        // Update Systems
+        {% for system in systems -%}
+        {{ system|lower }}.Update(registry, deltaTime);
+        {% endfor %}
+
+        world.Update(deltaTime);
+
+        frames++;
+        // std::this_thread::sleep_for(std::chrono::milliseconds(16));
+    }
+
+    std::cout << "Game Loop finished after " << frames << " frames." << std::endl;
+    return 0;
+}

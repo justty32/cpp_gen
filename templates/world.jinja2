@@ -1,0 +1,57 @@
+#pragma once
+#include <entt/entt.hpp>
+#include <memory>
+#include <vector>
+
+/**
+ * @brief {{ class_name }} (EnTT World Manager)
+ * This class manages the entt::registry and system updates.
+ * Generated via {{ generator_name }}
+ */
+class {{ class_name }} {
+public:
+    {{ class_name }}() = default;
+    ~{{ class_name }}() = default;
+
+    /**
+     * @brief Access the entt registry directly
+     */
+    entt::registry& GetRegistry() { return m_registry; }
+
+    /**
+     * @brief Create a new entity
+     */
+    entt::entity CreateEntity() {
+        return m_registry.create();
+    }
+
+    /**
+     * @brief Destroy an entity
+     */
+    void DestroyEntity(entt::entity entity) {
+        m_registry.destroy(entity);
+    }
+
+    /**
+     * @brief Update all game logic
+     * @param dt Delta time
+     */
+    void Update(float dt) {
+        // Here you would typically call your systems
+        // Example: m_moveSystem.Update(m_registry, dt);
+    }
+
+    /**
+     * @brief Clear all entities and data
+     */
+    void Clear() {
+        m_registry.clear();
+    }
+
+private:
+    entt::registry m_registry;
+    
+    // Systems can be members or managed externally
+    // {{ class_name }}(const {{ class_name }}&) = delete;
+    // {{ class_name }}& operator=(const {{ class_name }}&) = delete;
+};

@@ -1,0 +1,41 @@
+#include <gtest/gtest.h>
+#include <entt/entt.hpp>
+#include "{{ target_header }}.hpp"
+
+/**
+ * @brief Unit tests for {{ target_class }}
+ * Generated via {{ generator_name }}
+ */
+class {{ target_class }}Test : public ::testing::Test {
+protected:
+    void SetUp() override {
+        // Common setup for all tests
+    }
+
+    void TearDown() override {
+        // Common cleanup
+    }
+};
+
+TEST_F({{ target_class }}Test, InitialCreation) {
+    entt::registry registry;
+    auto entity = registry.create();
+    
+    // Test initial state or attachment logic
+    ASSERT_TRUE(registry.valid(entity));
+}
+
+{% if is_system %}
+TEST_F({{ target_class }}Test, SystemUpdate) {
+    entt::registry registry;
+    auto entity = registry.create();
+    
+    // Attach components and update the system
+    {{ target_class }} system;
+    float dt = 1.0f;
+    system.Update(registry, dt);
+
+    // Verify logic state
+    ASSERT_TRUE(true); // Placeholder for actual checks
+}
+{% endif %}

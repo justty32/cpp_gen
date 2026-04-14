@@ -9,6 +9,7 @@
 3.  **高度抽象 (Config Abstraction)**: 所有行為 (模型選擇、監控路徑、模板存放) 都放在 `config.yaml`，確保代碼邏輯與配置解耦。
 
 ## 技術棧詳解
+- **ECS 核心 (EnTT)**: 使用 `entt::registry` 作為資料存儲核心，所有生成的系統與組件皆遵循 EnTT 的 API 規範。
 - **監控系統 (Watchdog)**: 支援熱重載，能偵測 `config.yaml` 的變動並自動更新內部狀態。
 - **AI 整合 (LiteLLM)**: 使用 Jinja2 渲染動態 Prompt，將現有模板列表自動注入 AI 的上下文。
 - **生成引擎 (Jinja2)**: 支援結構化代碼生成，輸出穩定的 C++ boilerplate。

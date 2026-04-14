@@ -12,8 +12,9 @@
 ## 現有模板
 - `simple_component`: 基礎 ECS 資料組件體。
 - `singleton_system`: 單例模式的管理類。
-- `ecs_system`: 標準 ECS 邏輯系統。
+- `ecs_system`: 標準 EnTT 邏輯系統。
 - `event_struct`: 事件數據結構。
+- `entt_world`: 持有 entt::registry 的核心管理類別。
 
 ## 快速開始
 1.  **安裝依賴**：
