@@ -1,0 +1,11 @@
+#pragma once
+
+/**
+ * @brief {{ class_name }} Component
+ * Generated via {{ generator_name }}
+ */
+struct {{ class_name }} {
+    {% for field in fields -%}
+    {{ field.type }} {{ field.name }};
+    {% endfor %}
+};

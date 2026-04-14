@@ -1,0 +1,35 @@
+# 監控設定
+watch:
+  target_dirs: 
+    - "./definitions"
+    - "./src/components"
+  extensions: 
+    - ".json"
+    - ".yaml"
+    - ".hpp"
+  debounce_seconds: 1.5
+
+# LLM 設定 (LiteLLM)
+llm:
+  model: "gemini/gemini-1.5-pro-latest"
+  temperature: 0.2
+  max_tokens: 4000
+
+# Agent 規則映射
+agents:
+  - name: "ecs_component_gen"
+    watch_path: "./definitions"
+    prompt_file: "./prompts/ecs_component.txt"
+    template_file: "./templates/component.jinja2"
+    output_path: "./src/generated"
+
+# 生成引擎設定
+generation:
+  engine: "hybrid" # cog, jinja2, hybrid
+  auto_format: false
+
+# Git 回退與保存機制
+git:
+  auto_commit: true      # 生成後是否自動提交 commit
+  commit_prefix: "[AI-GEN]" # commit 訊息的前綴
+  remind_user: true      # 是否在完成後提醒用戶

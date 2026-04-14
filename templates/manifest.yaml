@@ -1,0 +1,15 @@
+templates:
+  - name: "simple_component"
+    file: "component.jinja2"
+    description: "基礎的 ECS 組件類別。適用於只包含資料、沒有邏輯的結構體。"
+    required_fields:
+      - class_name (組件名稱，例如 Position)
+      - fields (成員變數列表，包含類型與名稱)
+    example_usage: "幫我生成一個名為 Velocity 的組件，包含 float x 和 float y。"
+
+  - name: "singleton_system"
+    file: "system.jinja2"
+    description: "單例模式的系統類別。適用於全域管理器，如 InputSystem 或 RenderSystem。"
+    required_fields:
+      - system_name (系統名稱)
+    example_usage: "生成一個名為 AudioSystem 的單例系統。"
