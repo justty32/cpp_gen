@@ -133,31 +133,43 @@ class MonitorSystem:
             llm_output = self.agent.generate_code(file_path, content)
             
             # 解析與生成
-            instructions = self.generator.parse_llm_json(llm_output)
-            if not instructions:
+            all_instructions = self.generator.parse_llm_json(llm_output)
+            if not all_instructions:
                 logger.warning("[AI_FAIL] AI output did not contain valid JSON instructions.")
                 return
 
-            template_name = instructions.get('template_name')
-            params = instructions.get('params', {})
-            class_name = params.get('class_name', 'GeneratedClass')
-            
-            output_dir = self.config.data.get('paths', {}).get('sandbox', './src/generated')
-            filename = f"{class_name}.hpp"
-            
-            generated_code = self.generator.generate(template_name, params)
-            full_path = self.generator.write_to_file(generated_code, output_dir, filename)
+            generated_files = []
+            for instructions in all_instructions:
+                template_name = instructions.get('template_name')
+                params = instructions.get('params', {})
+                
+                # 決定檔名：組件類別名 或 系統名，若是測試則加上 _test
+                class_name = params.get('class_name') or params.get('system_name') or params.get('target_class', 'GeneratedClass')
+                
+                if template_name == "gtest_example":
+                    filename = f"{class_name}_test.cpp"
+                else:
+                    filename = f"{class_name}.hpp"
+                
+                output_dir = self.config.data.get('paths', {}).get('sandbox', './src/generated')
+                
+                generated_code = self.generator.generate(template_name, params)
+                full_path = self.generator.write_to_file(generated_code, output_dir, filename)
+                generated_files.append(full_path)
             
             # 更新狀態雜湊
             self.state.update_checksum(file_path, current_checksum)
-            logger.info(f"[SUCCESS] Code generated and state updated: {full_path}")
+            logger.info(f"[SUCCESS] {len(generated_files)} files generated and state updated.")
 
             # Git 自動提交
             git_config = self.config.data.get('git', {})
-            if git_config.get('auto_commit', True):
-                msg = f"{git_config.get('commit_prefix', '[AI-GEN]')} Update {filename} based on {os.path.basename(file_path)}"
-                if self.git.commit_changes(full_path, msg):
-                    logger.info(f"[GIT] Changes committed.")
+            if git_config.get('auto_commit', True) and generated_files:
+                msg = f"{git_config.get('commit_prefix', '[AI-GEN]')} Update {os.path.basename(file_path)} (generated {len(generated_files)} files)"
+                # 將所有變動檔案一次性提交
+                for f in generated_files:
+                    self.git._run_command(["git", "add", f])
+                self.git._run_command(["git", "commit", "-m", msg])
+                logger.info(f"[GIT] Changes committed.")
             
         except Exception as e:
             logger.error(f"[CRITICAL_ERROR] {str(e)}")

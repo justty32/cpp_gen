@@ -43,12 +43,18 @@ class CodeGenerator:
         """
         try:
             # 尋找 ```json ... ``` 或直接是 { ... }
-            json_match = re.search(r'```json\s*(\{.*?\})\s*```', llm_output, re.DOTALL)
-            if json_match:
-                return json.loads(json_match.group(1))
+            # 支援 [ ... ] (數組) 或 { ... } (單一對象)
+            json_match = re.search(r'```json\s*([\[\{].*?[\]\}])\s*```', llm_output, re.DOTALL)
+            raw_json = json_match.group(1) if json_match else llm_output.strip()
             
-            # 嘗試直接解析整個字串
-            return json.loads(llm_output.strip())
+            data = json.loads(raw_json)
+            
+            # 強制將其標準化為 List[dict] 格式
+            if isinstance(data, dict):
+                return [data]
+            elif isinstance(data, list):
+                return data
+            return None
         except Exception as e:
             print(f"Error parsing JSON from LLM: {e}")
             return None
